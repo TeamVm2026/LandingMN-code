@@ -20,6 +20,10 @@ import {
 
 import { regionOnce } from './analytics/region';
 
+import { applyLiveLinks } from './live-links.ts';
+
+applyLiveLinks();
+
 mountRepeatPanel();
 
 function freezeHeroHeight(): void {
