@@ -1,5 +1,5 @@
 
-export const OFF_CLOUDFLARE_PATHS = ['/cdn-cgi/trace', '/api/lead'] as const;
+export const OFF_CLOUDFLARE_PATHS = ['/cdn-cgi/trace', '/api/lead', '/api/links'] as const;
 
 export function isOffCloudflareNoise(text: string, url: string): boolean {
 
