@@ -8,7 +8,7 @@ import path from 'node:path';
 import { PAGE_ROUTES, type Locale } from '../src/i18n/routes';
 import { createBus, QUEUE_CAP } from '../src/scripts/analytics/bus';
 import { EVENT_NAMES, PROVIDER_OWNED_EVENTS, type EventName } from '../src/scripts/analytics/events';
-import { isOffCloudflareNoise } from './lib/console-noise';
+import { isOffCloudflareNoise, isOffCloudflareNoiseMessage } from './lib/console-noise';
 
 import { withExclusiveBuildLock } from './lib/exclusive-build';
 import { decodeStart } from '../src/lib/start-codec';
@@ -485,7 +485,9 @@ test.describe('провайдеры при ПУСТЫХ идентификато
       if (/googletagmanager\.com|clarity\.ms/.test(r.url())) thirdParty.push(r.url());
     });
     page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text());
+      // 404 по точкам, которые живут только на Cloudflare (/api/links и др.), — шум
+      // статического сервера, а не ошибка страницы (scripts/lib/off-cloudflare.ts).
+      if (m.type() === 'error' && !isOffCloudflareNoiseMessage(m)) errors.push(m.text());
     });
     page.on('pageerror', (e) => errors.push(String(e)));
 
