@@ -23,6 +23,11 @@ export interface ContactHrefInput {
 
 const BOT_HOSTS = new Set(['t.me', 'telegram.me']);
 
+/** Ключ «живой» ссылки (src/lib/live-links.ts) для кнопки, собранной buildContactHref. */
+export function contactLinkKey(botUrl: string): 'telegram_bot' | 'telegram_manager' {
+  return botUrl === '' ? 'telegram_manager' : 'telegram_bot';
+}
+
 export function buildContactHref(input: ContactHrefInput): string {
   const { botUrl, fallbackUrl, direction, locale, source = '', campaign = '' } = input;
 
