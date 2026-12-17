@@ -38,6 +38,10 @@ function buildPanel(
     const ctaEl = document.createElement('a');
     ctaEl.className = `${PANEL_CLASS}__cta type-body-bold`;
     ctaEl.href = strings.href;
+    // «Живая» ссылка (src/scripts/live-links.ts): панель может появиться раньше
+    // ответа /api/links — метка даёт подменить ссылку и в ней.
+    const liveKey = document.querySelector<HTMLElement>('[data-lead-form]')?.dataset.liveLink;
+    if (liveKey) ctaEl.dataset.liveLink = liveKey;
     ctaEl.target = '_blank';
     ctaEl.rel = 'noopener noreferrer';
     ctaEl.textContent = strings.cta;
