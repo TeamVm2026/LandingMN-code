@@ -2,6 +2,7 @@
 import { WEBHOOK_PATH, handleWebhook } from './webhook.ts';
 import type { BotEnv, BotExecutionContext } from './webhook.ts';
 import { handleAdmin } from './admin.ts';
+import { LINKS_WEBHOOK_PATH, handleLinksWebhook } from './links-bot.ts';
 import { NO_LEADS_CRON, runNoLeadsCycle, runUptimeCycle } from './monitor-run.ts';
 import type { MonitorEnv } from './monitor-run.ts';
 
@@ -20,6 +21,7 @@ export default {
     const { pathname } = new URL(request.url);
 
     if (pathname === WEBHOOK_PATH) return handleWebhook(request, env, ctx);
+    if (pathname === LINKS_WEBHOOK_PATH) return handleLinksWebhook(request, env);
     if (pathname.startsWith(ADMIN_PREFIX)) return handleAdmin(request, env);
 
     return new Response(null, { status: 404 });

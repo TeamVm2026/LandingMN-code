@@ -39,6 +39,12 @@ export interface BotEnv {
   MANAGER_CONTACT_URL?: string;
 
   MONITOR_TARGET_URL?: string;
+
+  // Админ-бот ссылок (workers/bot/links-bot.ts, MTV 17.12.2026): свой токен,
+  // свой секрет вебхука, список Telegram ID админов через запятую.
+  LINKS_BOT_TOKEN?: string;
+  LINKS_BOT_WEBHOOK_SECRET?: string;
+  LINKS_BOT_ADMIN_IDS?: string;
 }
 
 export interface BotExecutionContext {

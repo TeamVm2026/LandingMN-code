@@ -9,6 +9,7 @@ import { WEBHOOK_PATH, hideToken, timingSafeEqualStr } from './webhook.ts';
 import type { BotEnv } from './webhook.ts';
 import { allowSimulate, collectMonitorState, simulateAlert } from './monitor-run.ts';
 import type { MonitorDeps, MonitorEnv } from './monitor-run.ts';
+import { registerLinksBot } from './links-bot.ts';
 
 export const ADMIN_TOKEN_HEADER = 'X-Bot-Admin-Token';
 
@@ -296,6 +297,7 @@ export async function handleAdmin(
   if (method === 'POST' && pathname === '/admin/webhook') return registerWebhook(request, env, deps);
   if (method === 'POST' && pathname === '/admin/webhook/delete') return removeWebhook(env, deps);
   if (method === 'POST' && pathname === '/admin/profile') return setProfile(request, env, deps);
+  if (method === 'POST' && pathname === '/admin/links-bot/webhook') return registerLinksBot(request, env, deps);
 
   return empty(404);
 }
