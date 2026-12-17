@@ -14,14 +14,15 @@ function item(description: string, url: string): ConsoleErrorItem {
   return { source: 'network', description, sourceLocation: { url } };
 }
 
-test('оба известных адреса объявлены и ни одного лишнего', () => {
-  assert.deepEqual([...OFF_CLOUDFLARE_PATHS], ['/cdn-cgi/trace', '/api/lead']);
+test('все известные адреса объявлены и ни одного лишнего', () => {
+  assert.deepEqual([...OFF_CLOUDFLARE_PATHS], ['/cdn-cgi/trace', '/api/lead', '/api/links']);
 });
 
 test('404 по точке Cloudflare и по Pages Function — шум среды', () => {
   assert.equal(isOffCloudflareNoise(NOT_FOUND, 'http://localhost:4321/cdn-cgi/trace'), true);
   assert.equal(isOffCloudflareNoise(NOT_FOUND, 'http://127.0.0.1:53211/cdn-cgi/trace'), true);
   assert.equal(isOffCloudflareNoise(NOT_FOUND, 'http://localhost:4321/api/lead'), true);
+  assert.equal(isOffCloudflareNoise(NOT_FOUND, 'http://localhost:4321/api/links'), true);
 });
 
 test('404 по НАШЕМУ ресурсу шумом среды не считается', () => {
