@@ -6,7 +6,7 @@ import { config } from '../config';
 import { PAGE_ROUTES, type Locale } from '../i18n/routes';
 
 import { FIELDS, HONEYPOT_FIELD, ATTRIBUTION_FIELD } from '../lib/lead-contract';
-import { buildContactHref } from '../lib/start-link';
+import { buildContactHref, contactLinkKey } from '../lib/start-link';
 
 interface Props {
   locale: Locale;
@@ -52,6 +52,8 @@ const tgCtaHref = buildContactHref({
       data-repeat-cta={t(locale, 'pages.thanks_cta')}
       data-repeat-reset={t(locale, 'form.repeat_reset')}
       data-repeat-href={tgCtaHref}
+      data-live-link={contactLinkKey(config.tgBotUrl)}
+      data-live-link-attrs="data-repeat-href data-api-fallback-href"
       data-success-title={t(locale, 'pages.thanks_h1')}
       data-label-submit={t(locale, 'form.submit')}
       data-label-submitting={t(locale, 'form.submitting')}

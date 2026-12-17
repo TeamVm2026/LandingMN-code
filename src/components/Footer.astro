@@ -39,6 +39,7 @@ const { locale, onScene = false } = Astro.props;
       <div class="site-footer__social">
         <a
           class="site-footer__icon site-footer__icon--contact"
+          data-live-link="telegram_manager"
           href={config.tgContactUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -52,6 +53,7 @@ const { locale, onScene = false } = Astro.props;
       <div class="site-footer__channels" role="group" aria-label={t(locale, 'footer.follow_label')}>
         <a
           class="site-footer__icon"
+          data-live-link="instagram"
           href={config.brandChannels.instagram}
           target="_blank"
           rel="noopener noreferrer"
@@ -62,6 +64,7 @@ const { locale, onScene = false } = Astro.props;
         </a>
         <a
           class="site-footer__icon"
+          data-live-link="facebook"
           href={config.brandChannels.facebook}
           target="_blank"
           rel="noopener noreferrer"

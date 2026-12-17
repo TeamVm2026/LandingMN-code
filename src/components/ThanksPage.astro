@@ -6,7 +6,7 @@ import ResponseTime from './ResponseTime.astro';
 import { t, type Locale } from '../i18n/t';
 import { PAGE_ROUTES } from '../i18n/routes';
 import { config } from '../config';
-import { buildContactHref } from '../lib/start-link';
+import { buildContactHref, contactLinkKey } from '../lib/start-link';
 
 interface Props {
   locale: Locale;
@@ -37,7 +37,7 @@ const ctaHref = buildContactHref({
       messageKey="pages.thanks_reply"
       hoursKey="pages.thanks_hours"
     />
-    <a class="thanks-cta type-body-bold" href={ctaHref}>
+    <a class="thanks-cta type-body-bold" data-live-link={contactLinkKey(config.tgBotUrl)} href={ctaHref}>
       {t(locale, 'pages.thanks_cta')}
     </a>
     <a class="thanks-home type-body" href={PAGE_ROUTES.home[locale]}>
