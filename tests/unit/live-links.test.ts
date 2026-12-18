@@ -197,10 +197,10 @@ test('ссылки из сборки: берутся из HTML страницы,
     '<a data-live-link="facebook" href="javascript:alert(1)">',
     '<a data-live-link="whatsapp" href="https://wa.me/1">',
   ].join('\n');
-  assert.deepEqual(extractBuildLinks(html), { telegram_bot: 'https://t.me/real_bot', messenger: 'https://m.me/42' });
+  assert.deepEqual(extractBuildLinks(html), { telegram_bot: 'https://t.me/real_bot?y=2', messenger: 'https://m.me/42' });
   const calls: string[] = [];
   const fake = async (url: string) => { calls.push(url); return new Response(html, { status: 200 }); };
-  assert.deepEqual(await fetchBuildLinks('https://site.example/some/path', fake), { telegram_bot: 'https://t.me/real_bot', messenger: 'https://m.me/42' });
+  assert.deepEqual(await fetchBuildLinks('https://site.example/some/path', fake), { telegram_bot: 'https://t.me/real_bot?y=2', messenger: 'https://m.me/42' });
   assert.deepEqual(calls, ['https://site.example/']);
   assert.deepEqual(await fetchBuildLinks('http://site.example', fake), {});
   assert.deepEqual(await fetchBuildLinks(undefined, fake), {});
