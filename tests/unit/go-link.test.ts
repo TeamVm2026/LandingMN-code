@@ -22,6 +22,8 @@ test('/go: метка источника в формате основного б
   assert.equal(goStartPayload(p(''), null), '1_go_x_m');
   assert.equal(goStartPayload(p('src=FB Ads&c=Winter 2027'), null), '1_fb-ads_x_m_winter-2027');
   assert.equal(goStartPayload(p('start=1_fb_a_r'), null), '1_fb_a_r');
+  assert.equal(goStartPayload(p('utm_source=facebook&utm_campaign=Winter&utm_medium=cpc'), null), '1_facebook_x_m_winter');
+  assert.equal(goStartPayload(p('src=ig&utm_source=facebook'), null), '1_ig_x_m');
   assert.equal(goStartPayload(p('start=fb_ads'), null), '1_fb-ads_x_m');
   assert.equal(goStartPayload(p('lang=ru&dir=bank'), null), '1_go_b_r');
   assert.equal(goStartPayload(p(''), 'ru-RU,ru;q=0.9,en;q=0.8'), '1_go_x_r');
