@@ -109,9 +109,11 @@ test('команды бота: /setlink, /links, /resetlink, ошибка фор
   assert.match(await answerCommand('/setlink facebook https://t.me/x', 7, kv, 0), /^❌ Не сохранил/);
   assert.match(await answerCommand('/setlink', 7, kv, 0), /^Формат: \/setlink/);
   assert.match(await answerCommand('/setlink whatsapp https://wa.me/1', 7, kv, 0), /^Формат/);
-  const list = await answerCommand('/links@LinksBot', 7, kv, 0);
-  assert.match(list, /messenger: https:\/\/m\.me\/42 \(изм\. 7,/);
-  assert.match(list, /facebook: — как в сборке/);
+  const build = async () => ({ facebook: 'https://facebook.com/page', instagram: 'https://www.instagram.com/x' });
+  const list = await answerCommand('/links@LinksBot', 7, kv, 0, build);
+  assert.match(list, /messenger: https:\/\/m\.me\/42\n {3}✏️ изменено: 7,/);
+  assert.match(list, /facebook: https:\/\/facebook\.com\/page\n {3}как в сборке/);
+  assert.match(list, /telegram_bot: — как в сборке \(сайт не ответил/);
   assert.match(await answerCommand('/resetlink messenger', 7, kv, 0), /^↩️ messenger/);
   assert.deepEqual(await readStoredLinks(kv), {});
   assert.match(await answerCommand('привет', 7, kv, 0), /\/setlink <ключ> <ссылка>/);
@@ -183,4 +185,24 @@ test('вебхук: не настроен (нет списка админов) �
   const kv = memoryKv();
   const res = await handleLinksWebhook(webhookRequest(update(100, '/links')), { ...env(kv), LINKS_BOT_ADMIN_IDS: '' });
   assert.equal(res.status, 503);
+});
+
+test('ссылки из сборки: берутся из HTML страницы, у бота без ?start=, только https', async () => {
+  const { extractBuildLinks, fetchBuildLinks } = await import('../../workers/bot/links-bot.ts');
+  const html = [
+    '<form data-live-link="telegram_bot" data-repeat-href="https://t.me/evil">',
+    '<a class="b" data-live-link="telegram_bot" href="https://t.me/real_bot?start=1__x_m&amp;y=2">',
+    '<a href="https://t.me/second" data-live-link="telegram_bot">',
+    '<a data-live-link="messenger" href="https://m.me/42">',
+    '<a data-live-link="facebook" href="javascript:alert(1)">',
+    '<a data-live-link="whatsapp" href="https://wa.me/1">',
+  ].join('\n');
+  assert.deepEqual(extractBuildLinks(html), { telegram_bot: 'https://t.me/real_bot', messenger: 'https://m.me/42' });
+  const calls: string[] = [];
+  const fake = async (url: string) => { calls.push(url); return new Response(html, { status: 200 }); };
+  assert.deepEqual(await fetchBuildLinks('https://site.example/some/path', fake), { telegram_bot: 'https://t.me/real_bot', messenger: 'https://m.me/42' });
+  assert.deepEqual(calls, ['https://site.example/']);
+  assert.deepEqual(await fetchBuildLinks('http://site.example', fake), {});
+  assert.deepEqual(await fetchBuildLinks(undefined, fake), {});
+  assert.deepEqual(await fetchBuildLinks('https://site.example', async () => { throw new Error('down'); }), {});
 });
