@@ -11,7 +11,7 @@
  * Команды принимаются ТОЛЬКО в личке и ТОЛЬКО от Telegram ID из LINKS_BOT_ADMIN_IDS.
  * Всем остальным бот молчит. Хранилище — src/server/links/store.ts.
  */
-import { LINK_KEYS, type LinkKey } from '../../src/lib/live-links.ts';
+import { LINK_KEYS, extractBuildLinks, type LinkKey } from '../../src/lib/live-links.ts';
 import { readLinksRecord, resetStoredLink, setStoredLink, type LinksKv } from '../../src/server/links/store.ts';
 import {
   TELEGRAM_ATTEMPT_TIMEOUT_MS,
@@ -84,26 +84,8 @@ function formatTime(ms: number): string {
 
 export type BuildLinks = Partial<Record<LinkKey, string>>;
 
-function decodeAttr(v: string): string {
-  return v.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-}
-
-/**
- * Ссылки «из сборки» — те, что зашиты в HTML страницы (KV-подмена делается уже в браузере).
- * Берём первую ссылку <a data-live-link="ключ" href="…"> на каждый ключ, у бота без ?start=.
- */
-export function extractBuildLinks(html: string): BuildLinks {
-  const out: BuildLinks = {};
-  for (const tag of html.match(/<a\b[^>]*>/gi) ?? []) {
-    const key = /\sdata-live-link="([a-z_]+)"/.exec(tag)?.[1] ?? '';
-    const href = /\shref="([^"]*)"/.exec(tag)?.[1];
-    if (!isLinkKey(key) || href === undefined || out[key] !== undefined) continue;
-    let url = decodeAttr(href);
-    if (key === 'telegram_bot') url = url.replace(/\?.*$/, '');
-    if (/^https:\/\//.test(url) && url.length <= 300) out[key] = url;
-  }
-  return out;
-}
+/** Чистая логика — в src/lib/live-links.ts (её же использует переходник /go). */
+export { extractBuildLinks };
 
 /** Скачать главную сайта и вытащить ссылки из сборки. Ошибка сети — пустой результат. */
 export async function fetchBuildLinks(siteUrl: string | undefined, fetchImpl: FetchLike): Promise<BuildLinks> {
