@@ -6,7 +6,7 @@
  * в админ-боте (/setlink telegram_bot …), и все старые посты ведут на нового бота.
  *
  * Куда ведёт:
- *   1) telegram_bot из KV (то, что задано через @landlinks_bot);
+ *   1) telegram_bot из KV (то, что задано через @Landing_Links_bot);
  *   2) иначе — бот из сборки (ссылка из HTML главной);
  *   3) иначе — главная страница сайта (кнопки там работают как обычно).
  *
@@ -15,6 +15,7 @@
  *   /go                          → 1_go_x_<язык>
  *   /go?src=fb&c=winter          → 1_fb_x_<язык>_winter
  *   /go?start=1_fb_a_r           → как есть (уже готовая метка)
+ *   /go?utm_source=fb&utm_campaign=winter → 1_fb_x_<язык>_winter (как у лендинга)
  *   /go?start=fb_ads             → 1_fb-ads_x_<язык> (любой текст становится источником)
  *   ?lang=mn|ru|en               — язык явно; иначе по Accept-Language, по умолчанию mn
  *   ?dir=affiliate|bank|teamcash — направление; по умолчанию none
@@ -56,9 +57,11 @@ export function goStartPayload(params: URLSearchParams, acceptLanguage: string |
   const ready = params.get('start') ?? '';
   if (decodeStart(ready) !== null) return ready;
 
-  const rawSource = params.get('src') ?? params.get('source') ?? ready;
+  // utm_* — те же метки, что читает лендинг (src/lib/attribution.ts): рекламщики ставят их по привычке.
+  const rawSource = params.get('src') ?? params.get('source') ?? params.get('utm_source') ?? ready;
   const source = normalizeToken(rawSource, LIMITS.source) || GO_DEFAULT_SOURCE;
-  const campaign = normalizeToken(params.get('c') ?? params.get('campaign') ?? '', LIMITS.campaign);
+  const rawCampaign = params.get('c') ?? params.get('campaign') ?? params.get('utm_campaign') ?? '';
+  const campaign = normalizeToken(rawCampaign, LIMITS.campaign);
   return encodeStart({
     source,
     direction: pickDirection(params.get('dir')),
