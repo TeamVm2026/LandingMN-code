@@ -95,3 +95,31 @@ export function nextHref(key: LinkKey, currentHref: string, links: LiveLinks): s
   url.searchParams.set('start', start);
   return url.toString();
 }
+
+function decodeAttr(v: string): string {
+  return v
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * Ссылки «из сборки» — те, что зашиты в HTML страницы (KV-подмена делается уже в браузере).
+ * Берём первую <a data-live-link="ключ" href="…"> на каждый ключ и проверяем по белому
+ * списку (у бота ?start= при этом отрезается). Нужна боту ссылок (/links) и переходнику /go.
+ */
+export function extractBuildLinks(html: string): LiveLinks {
+  const out: LiveLinks = {};
+  for (const tag of html.match(/<a\b[^>]*>/gi) ?? []) {
+    const key = /\sdata-live-link="([a-z_]+)"/.exec(tag)?.[1] ?? '';
+    const href = /\shref="([^"]*)"/.exec(tag)?.[1];
+    if (!(LINK_KEYS as readonly string[]).includes(key) || href === undefined) continue;
+    const linkKey = key as LinkKey;
+    if (out[linkKey] !== undefined) continue;
+    const url = validateLink(linkKey, decodeAttr(href));
+    if (url !== null) out[linkKey] = url;
+  }
+  return out;
+}
