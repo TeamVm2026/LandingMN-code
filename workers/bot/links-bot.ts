@@ -32,6 +32,8 @@ export interface LinksBotEnv {
   /** Telegram ID админов через запятую: "123456789, 987654321". */
   LINKS_BOT_ADMIN_IDS?: string;
   TG_API_BASE?: string;
+  /** Сайт, с которого /links берёт ссылки «из сборки» (тот же адрес, что у монитора). */
+  MONITOR_TARGET_URL?: string;
 }
 
 export interface LinksBotDeps {
@@ -50,7 +52,7 @@ const KEY_HINTS: Record<LinkKey, string> = {
 export const HELP_TEXT = [
   'Ссылки лендинга partner-melbet.com',
   '',
-  '/links — текущие ссылки',
+  '/links — какие ссылки сейчас на сайте',
   '/setlink <ключ> <ссылка> — поменять',
   '/resetlink <ключ> — вернуть ссылку из сборки',
   '',
@@ -80,25 +82,75 @@ function formatTime(ms: number): string {
   return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} МСК`;
 }
 
+export type BuildLinks = Partial<Record<LinkKey, string>>;
+
+function decodeAttr(v: string): string {
+  return v.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+/**
+ * Ссылки «из сборки» — те, что зашиты в HTML страницы (KV-подмена делается уже в браузере).
+ * Берём первую ссылку <a data-live-link="ключ" href="…"> на каждый ключ, у бота без ?start=.
+ */
+export function extractBuildLinks(html: string): BuildLinks {
+  const out: BuildLinks = {};
+  for (const tag of html.match(/<a\b[^>]*>/gi) ?? []) {
+    const key = /\sdata-live-link="([a-z_]+)"/.exec(tag)?.[1] ?? '';
+    const href = /\shref="([^"]*)"/.exec(tag)?.[1];
+    if (!isLinkKey(key) || href === undefined || out[key] !== undefined) continue;
+    let url = decodeAttr(href);
+    if (key === 'telegram_bot') url = url.replace(/\?.*$/, '');
+    if (/^https:\/\//.test(url) && url.length <= 300) out[key] = url;
+  }
+  return out;
+}
+
+/** Скачать главную сайта и вытащить ссылки из сборки. Ошибка сети — пустой результат. */
+export async function fetchBuildLinks(siteUrl: string | undefined, fetchImpl: FetchLike): Promise<BuildLinks> {
+  let origin = '';
+  try {
+    const parsed = new URL((siteUrl ?? '').trim());
+    if (parsed.protocol === 'https:') origin = parsed.origin;
+  } catch {
+    /* не задан или кривой адрес */
+  }
+  if (origin === '') return {};
+  try {
+    const res = await fetchImpl(`${origin}/`, { method: 'GET', signal: AbortSignal.timeout(4000) });
+    if (res.status !== 200) return {};
+    const html = (await res.text()).slice(0, 2_000_000);
+    return extractBuildLinks(html);
+  } catch {
+    return {};
+  }
+}
+
 /** Ответ бота на команду (чистая логика, без сети — её гоняют юнит-тесты). */
 export async function answerCommand(
   text: string,
   fromId: number,
   kv: LinksKv,
   now: number,
+  loadBuildLinks: () => Promise<BuildLinks> = async () => ({}),
 ): Promise<string> {
   const [rawCommand = '', ...args] = text.trim().split(/\s+/);
   const command = rawCommand.toLowerCase().replace(/@\w+$/, '');
 
   if (command === '/links') {
-    const rec = await readLinksRecord(kv);
-    const lines = LINK_KEYS.map((k) => {
+    const [rec, build] = await Promise.all([readLinksRecord(kv), loadBuildLinks()]);
+    const blocks = LINK_KEYS.map((k) => {
       const url = rec.links[k];
       const change = rec.changes[k];
-      const who = change ? ` (изм. ${change.by}, ${formatTime(change.at)})` : '';
-      return url ? `${k}: ${url}${who}` : `${k}: — как в сборке${who}`;
+      if (url) {
+        return `${k}: ${url}\n   ✏️ изменено: ${change ? `${change.by}, ${formatTime(change.at)}` : 'вручную'}`;
+      }
+      const fromBuild = build[k];
+      const reset = change ? ` (сброшено ${change.by}, ${formatTime(change.at)})` : '';
+      return fromBuild
+        ? `${k}: ${fromBuild}\n   как в сборке${reset}`
+        : `${k}: — как в сборке (сайт не ответил, адрес не узнал)${reset}`;
     });
-    return ['Текущие ссылки:', ...lines].join('\n');
+    return ['Текущие ссылки на сайте:', '', blocks.join('\n\n')].join('\n');
   }
 
   if (command === '/setlink') {
@@ -176,12 +228,15 @@ export async function handleLinksWebhook(
   if (msg === null || !admins.has(msg.fromId)) return ok();
 
   try {
-    const reply = await answerCommand(msg.text, msg.fromId, kv, (deps.now ?? Date.now)());
+    const fetchImpl: FetchLike = deps.fetchImpl ?? ((url, init) => fetch(url, init));
+    const reply = await answerCommand(msg.text, msg.fromId, kv, (deps.now ?? Date.now)(), () =>
+      fetchBuildLinks(env.MONITOR_TARGET_URL, fetchImpl),
+    );
     await sendMessage({
       token,
       chatId: String(msg.chatId),
       text: reply,
-      fetchImpl: deps.fetchImpl ?? ((url, init) => fetch(url, init)),
+      fetchImpl,
       apiBase: allowedApiBase(env.TG_API_BASE),
       timeoutMs: TELEGRAM_ATTEMPT_TIMEOUT_MS,
       parseMode: null,
