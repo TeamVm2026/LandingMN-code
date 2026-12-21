@@ -10,9 +10,11 @@
 import { readStoredLinks, type LinksKv } from '../src/server/links/store.ts';
 import { extractBuildLinks, type LiveLinks } from '../src/lib/live-links.ts';
 import { goTarget } from '../src/server/links/go.ts';
+import { isCountableVisit, recordGoVisit } from '../src/server/links/go-stats.ts';
+import { decodeStart } from '../src/lib/start-codec.ts';
 
 interface GoEnv {
-  LEADS?: LinksKv;
+  LEADS?: LinksKv & { put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void> };
   ASSETS?: { fetch: (request: Request) => Promise<Response> };
 }
 
@@ -39,6 +41,14 @@ async function redirect(context: EventContext<GoEnv, string, unknown>): Promise<
     readBuildLinks(env, request.url),
   ]);
   const location = goTarget(request.url, request.headers.get('accept-language'), stored, build);
+  // Статистика для /stats в админ-боте: в фоне, после ответа, и только для людей.
+  // Любая ошибка здесь не влияет на переход (recordGoVisit не бросает).
+  const kv = env.LEADS;
+  if (kv !== undefined && isCountableVisit(request.method, request.headers.get('user-agent'))) {
+    const start = new URL(location).searchParams.get('start');
+    const source = start === null ? null : decodeStart(start)?.source ?? null;
+    if (source !== null) context.waitUntil(recordGoVisit(kv, source, Date.now()));
+  }
   return new Response(null, {
     status: 302,
     headers: {
