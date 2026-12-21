@@ -20,6 +20,7 @@ import {
   type FetchLike,
 } from '../../src/server/lead/telegram.ts';
 import { WEBHOOK_BODY_MAX_BYTES, timingSafeEqualStr } from './webhook.ts';
+import { formatGoStats, readGoStats } from '../../src/server/links/go-stats.ts';
 
 export const LINKS_WEBHOOK_PATH = '/tg/links-webhook';
 
@@ -55,6 +56,7 @@ export const HELP_TEXT = [
   '/links — какие ссылки сейчас на сайте',
   '/setlink <ключ> <ссылка> — поменять',
   '/resetlink <ключ> — вернуть ссылку из сборки',
+  '/stats — сколько переходов по partner-melbet.com/go',
   '',
   'Ключи:',
   ...LINK_KEYS.map((k) => `${k} — ${KEY_HINTS[k]}`),
@@ -146,6 +148,10 @@ export async function answerCommand(
       return `❌ Не сохранил: ${key} принимает только https-ссылки — ${KEY_HINTS[key]}. Ссылка на сайте не изменилась.`;
     }
     return `✅ ${key} → ${res.url}\nНа сайте через ~1 минуту.`;
+  }
+
+  if (command === '/stats') {
+    return formatGoStats(await readGoStats(kv, now));
   }
 
   if (command === '/resetlink') {
@@ -279,6 +285,7 @@ export async function registerLinksBot(
       { command: 'links', description: 'Текущие ссылки лендинга' },
       { command: 'setlink', description: 'Поменять ссылку: /setlink <ключ> <ссылка>' },
       { command: 'resetlink', description: 'Вернуть ссылку из сборки' },
+      { command: 'stats', description: 'Переходы по /go' },
       { command: 'help', description: 'Подсказка' },
     ],
   });
