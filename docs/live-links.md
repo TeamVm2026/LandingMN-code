@@ -113,8 +113,8 @@
   приложения, а прямая ссылка на приложение (`fb-messenger://user-thread/<ID страницы>`) без
   установленного Messenger даёт ошибку Safari «адрес недействителен», и сайт не может заранее
   узнать, есть ли приложение. Поэтому на iOS по кнопке выезжает окошко
-  (`src/components/MessengerAppSheet.astro`): «Открыть Messenger» — сразу чат в приложении
-  (если не открылось за 3 секунды — обычная `m.me`), «У меня нет Messenger» — обычная `m.me`
+  (`src/components/MessengerAppSheet.astro`): «Открыть чат» — сразу чат в приложении
+  (если не открылось за 3 секунды — обычная `m.me`), «У меня нет приложения» — обычная `m.me`
   (страница Facebook с установкой). Логика — `src/lib/messenger-app-link.ts`,
   `src/scripts/messenger-app.ts`; тексты — `contact.messenger_sheet_*` в `src/i18n/*.json`.
   Работает только для ссылок вида `https://m.me/<числовой ID>`. Android и компьютеры — без изменений.
