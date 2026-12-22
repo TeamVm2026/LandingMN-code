@@ -100,3 +100,17 @@
 - Вне Cloudflare (`astro preview`, тесты) `/api/links` даёт 404 — учтено в
   `scripts/lib/off-cloudflare.ts`.
 - Тесты: `tests/unit/live-links.test.ts` (ссылки, хранилище, команды и доступ бота).
+
+## Кнопка Facebook (Messenger)
+
+- Ссылка на Messenger получает метку языка страницы: `?ref=lp_mn` / `lp_ru` / `lp_en`
+  (`src/lib/live-links.ts`, `messengerHref`). При подмене ссылки через бота метка сохраняется,
+  в сохранённой ссылке `?ref=` срезается — его ставит сам сайт.
+- ManyChat (аккаунт «Partner MLB») ловит метки триггерами Messenger Ref URL, но Facebook часто
+  теряет `ref` по дороге (проверено 22.12.2026: контакт приходит как «Direct»). Поэтому основной
+  путь в ManyChat — выбор языка кнопками после «Начать»; метки — бонус, где дойдут.
+- iPhone/iPad: `m.me` из браузера часто открывает страницу messenger.com «скачайте Messenger»
+  вместо приложения. На iOS кнопка сначала открывает приложение напрямую
+  (`fb-messenger://user-thread/<ID страницы>`), а если оно не открылось за 3 секунды — обычную
+  `m.me` (`src/lib/messenger-app-link.ts`, `src/scripts/messenger-app.ts`). Работает только для
+  ссылок вида `https://m.me/<числовой ID>`. Android и компьютеры — без изменений.
