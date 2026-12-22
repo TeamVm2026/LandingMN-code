@@ -20,7 +20,7 @@ const { locale } = Astro.props;
   <div class="msheet__backdrop" data-msheet-close></div>
   <div class="msheet__panel" role="dialog" aria-modal="true" aria-labelledby="msheet-title">
     <p id="msheet-title" class="msheet__title type-body-bold">{t(locale, 'contact.messenger_sheet_title')}</p>
-    <button type="button" class="msheet__btn msheet__btn--primary type-body-bold" data-msheet-app>
+    <button type="button" class="msheet__btn msheet__btn--blue type-body-bold" data-msheet-app>
       {t(locale, 'contact.messenger_sheet_open')}
     </button>
     <button type="button" class="msheet__btn type-body-bold" data-msheet-web>
@@ -33,6 +33,11 @@ const { locale } = Astro.props;
 </div>
 
 <style>
+  /*
+   * Кнопки — те же, что на первом экране (ContactActions): синяя стеклянная, как Telegram,
+   * и светлая стеклянная, как Facebook. Панель — как у формы заявки (LeadFormMarkup).
+   * Свои имена классов, чтобы окошко не считалось ещё одной парой кнопок связи.
+   */
   .msheet {
     position: fixed;
     inset: 0;
@@ -49,52 +54,148 @@ const { locale } = Astro.props;
   .msheet__backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, .6);
+    background: rgba(7, 9, 11, .6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 
   .msheet__panel {
     position: relative;
-    width: min(100%, 440px);
-    margin: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
-    padding: 20px 16px 12px;
+    isolation: isolate;
+    width: min(100% - 24px, 440px);
+    margin-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: var(--space-xl) var(--space-md) var(--space-sm);
     display: grid;
-    gap: 10px;
-    border: 1px solid var(--line);
+    gap: var(--space-sm);
     border-radius: var(--radius-lg);
-    background: var(--panel-strong);
-    box-shadow: var(--shadow-panel);
+    background:
+      var(--glass-gloss-panel),
+      linear-gradient(var(--glass-tint), var(--glass-tint)),
+      var(--glass-fill);
+    -webkit-backdrop-filter: blur(18px) var(--glass-saturate);
+    backdrop-filter: blur(18px) var(--glass-saturate);
+    box-shadow: var(--shadow-card), var(--glass-rim-hair), var(--glass-rim-top);
+  }
+
+  .msheet__panel::before,
+  .msheet__panel::after,
+  .msheet__btn::before,
+  .msheet__btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .msheet__panel::before {
+    z-index: -1;
+    background: var(--glass-gloss-inner-panel);
+  }
+
+  .msheet__btn::before {
+    z-index: -1;
+    background: var(--glass-gloss-inner);
+  }
+
+  .msheet__panel::after,
+  .msheet__btn::after {
+    z-index: 2;
+    padding: 1px;
+    background: var(--glass-edge);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
   }
 
   .msheet__title {
-    margin: 0 0 4px;
+    margin: 0 0 var(--space-sm);
     color: var(--text);
     text-align: center;
   }
 
   .msheet__btn,
   .msheet__cancel {
-    min-height: 52px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
+    padding-inline: 22px;
+    border: none;
     border-radius: var(--radius-pill);
-    font: inherit;
+    font-family: inherit;
     cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      transform var(--motion-base) var(--ease-spring),
+      background-color var(--motion-fast) var(--ease-charge);
   }
 
   .msheet__btn {
-    border: 1px solid var(--line-strong);
-    background: transparent;
-    color: var(--text);
+    position: relative;
+    isolation: isolate;
+    min-height: 52px;
+    background-image: var(--glass-gloss);
+    box-shadow: var(--glass-rim-hair), var(--glass-rim-top);
+    background-color: var(--btn-secondary-bg);
+    color: var(--btn-secondary-text);
   }
 
-  .msheet__btn--primary {
-    border-color: transparent;
-    background: #0a7cff;
-    color: #fff;
+  .msheet__btn--blue {
+    background-color: var(--btn-telegram-bg);
+    color: var(--btn-telegram-text);
   }
 
   .msheet__cancel {
-    border: 0;
+    min-height: 44px;
     background: transparent;
     color: var(--muted);
+  }
+
+  .msheet__btn:active,
+  .msheet__cancel:active {
+    transform: scale(var(--press-scale-strong));
+    transition-duration: var(--motion-press);
+    transition-timing-function: var(--ease-charge);
+  }
+
+  .msheet__btn:active {
+    background-color: var(--btn-secondary-bg-active);
+  }
+
+  .msheet__btn--blue:active {
+    background-color: var(--btn-telegram-bg-active);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .msheet__panel {
+      background: var(--panel-strong);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .msheet__btn,
+    .msheet__btn:active {
+      background-color: var(--panel-strong);
+      background-image: none;
+      box-shadow: none;
+      border: var(--btn-secondary-border);
+    }
+
+    .msheet__btn--blue,
+    .msheet__btn--blue:active {
+      background-color: var(--btn-telegram-bg-opaque);
+      border: none;
+    }
+
+    .msheet__btn::before,
+    .msheet__btn::after {
+      opacity: 0;
+    }
   }
 </style>
