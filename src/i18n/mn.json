@@ -286,9 +286,9 @@
   "contact": {
     "telegram": "Telegram",
     "messenger_short": "Facebook",
-    "messenger_sheet_title": "Messenger-ээр бидэнд бичих",
-    "messenger_sheet_open": "Messenger нээх",
-    "messenger_sheet_web": "Надад Messenger байхгүй",
+    "messenger_sheet_title": "Бидэнд бичих",
+    "messenger_sheet_open": "Чат нээх",
+    "messenger_sheet_web": "Надад апп байхгүй",
     "messenger_sheet_cancel": "Болих"
   },
   "consent": {

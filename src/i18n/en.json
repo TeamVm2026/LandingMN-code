@@ -286,9 +286,9 @@
   "contact": {
     "telegram": "Telegram",
     "messenger_short": "Facebook",
-    "messenger_sheet_title": "Message us on Messenger",
-    "messenger_sheet_open": "Open Messenger",
-    "messenger_sheet_web": "I don't have Messenger",
+    "messenger_sheet_title": "Message us",
+    "messenger_sheet_open": "Open chat",
+    "messenger_sheet_web": "I don't have the app",
     "messenger_sheet_cancel": "Cancel"
   },
   "consent": {

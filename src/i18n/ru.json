@@ -286,9 +286,9 @@
   "contact": {
     "telegram": "Telegram",
     "messenger_short": "Facebook",
-    "messenger_sheet_title": "Написать нам в Messenger",
-    "messenger_sheet_open": "Открыть Messenger",
-    "messenger_sheet_web": "У меня нет Messenger",
+    "messenger_sheet_title": "Написать нам",
+    "messenger_sheet_open": "Открыть чат",
+    "messenger_sheet_web": "У меня нет приложения",
     "messenger_sheet_cancel": "Отмена"
   },
   "consent": {
