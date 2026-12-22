@@ -1,10 +1,35 @@
 import { isIOSDevice, messengerAppLink, MESSENGER_APP_FALLBACK_MS } from '../lib/messenger-app-link.ts';
 
 /**
- * iOS: кнопка Facebook открывает приложение Messenger напрямую (см. lib/messenger-app-link.ts).
- * Слушаем клик на уровне документа, href берём в момент клика — так учитывается и подмена
- * ссылки через бота (live-links). Аналитика (messenger_click) пишется своим обработчиком, как раньше.
+ * iOS: кнопка Facebook (см. lib/messenger-app-link.ts и components/MessengerAppSheet.astro).
+ *
+ * Сайт не может узнать, установлен ли Messenger, а прямая ссылка fb-messenger:// без приложения
+ * даёт системную ошибку Safari «адрес недействителен». Поэтому на iOS по нажатию показываем
+ * окошко: «Открыть Messenger» (сразу чат в приложении) или «У меня нет Messenger» (обычная m.me).
+ * href берём в момент клика — так учитывается подмена ссылки через бота (live-links).
+ * Аналитика (messenger_click) пишется своим обработчиком, как раньше.
  */
+
+function openApp(appLink: string, fallback: string): void {
+  let left = false;
+  const markLeft = (): void => {
+    if (document.visibilityState === 'hidden') left = true;
+  };
+  const onPageHide = (): void => {
+    left = true;
+  };
+  document.addEventListener('visibilitychange', markLeft);
+  window.addEventListener('pagehide', onPageHide, { once: true });
+  window.setTimeout(() => {
+    document.removeEventListener('visibilitychange', markLeft);
+    window.removeEventListener('pagehide', onPageHide);
+    // Приложение открылось — страница уходила в фон; ничего не делаем.
+    if (left || document.visibilityState === 'hidden') return;
+    window.location.href = fallback;
+  }, MESSENGER_APP_FALLBACK_MS);
+  window.location.href = appLink;
+}
+
 export function installMessengerAppLinks(): void {
   let ios = false;
   try {
@@ -13,6 +38,49 @@ export function installMessengerAppLinks(): void {
     ios = false;
   }
   if (!ios) return;
+
+  const sheet = document.querySelector<HTMLElement>('[data-messenger-sheet]');
+  // Без окошка на странице оставляем обычную ссылку m.me — без системной ошибки.
+  if (sheet === null) return;
+  // Переносим в <body>: у предков в первом экране есть фильтры/трансформации,
+  // из-за которых position: fixed считался бы от них, а не от окна.
+  document.body.appendChild(sheet);
+
+  const appBtn = sheet.querySelector<HTMLButtonElement>('[data-msheet-app]');
+  const webBtn = sheet.querySelector<HTMLButtonElement>('[data-msheet-web]');
+  if (appBtn === null || webBtn === null) return;
+
+  let pending: { appLink: string; fallback: string; opener: HTMLElement } | null = null;
+
+  const close = (): void => {
+    sheet.hidden = true;
+    const opener = pending?.opener;
+    pending = null;
+    opener?.focus({ preventScroll: true });
+  };
+
+  appBtn.addEventListener('click', () => {
+    if (pending === null) return;
+    const { appLink, fallback } = pending;
+    sheet.hidden = true;
+    pending = null;
+    openApp(appLink, fallback);
+  });
+
+  webBtn.addEventListener('click', () => {
+    if (pending === null) return;
+    const { fallback } = pending;
+    sheet.hidden = true;
+    pending = null;
+    window.location.href = fallback;
+  });
+
+  for (const el of sheet.querySelectorAll<HTMLElement>('[data-msheet-close]')) {
+    el.addEventListener('click', close);
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !sheet.hidden) close();
+  });
 
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0) return;
@@ -27,25 +95,8 @@ export function installMessengerAppLinks(): void {
     if (appLink === null) return;
 
     event.preventDefault();
-
-    let left = false;
-    const markLeft = (): void => {
-      if (document.visibilityState === 'hidden') left = true;
-    };
-    const onPageHide = (): void => {
-      left = true;
-    };
-    document.addEventListener('visibilitychange', markLeft);
-    window.addEventListener('pagehide', onPageHide, { once: true });
-
-    window.setTimeout(() => {
-      document.removeEventListener('visibilitychange', markLeft);
-      window.removeEventListener('pagehide', onPageHide);
-      // Приложение открылось — страница уходила в фон; ничего не делаем.
-      if (left || document.visibilityState === 'hidden') return;
-      window.location.href = fallback;
-    }, MESSENGER_APP_FALLBACK_MS);
-
-    window.location.href = appLink;
+    pending = { appLink, fallback, opener: link };
+    sheet.hidden = false;
+    appBtn.focus({ preventScroll: true });
   });
 }
