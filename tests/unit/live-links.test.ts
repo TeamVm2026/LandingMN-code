@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextHref, sanitizeLinks, validateLink } from '../../src/lib/live-links.ts';
+import { messengerHref, nextHref, sanitizeLinks, validateLink } from '../../src/lib/live-links.ts';
 import { LINKS_KV_KEY, readStoredLinks, resetStoredLink, setStoredLink } from '../../src/server/links/store.ts';
 import { answerCommand, handleLinksWebhook, parseAdminIds, LINKS_WEBHOOK_PATH } from '../../workers/bot/links-bot.ts';
 
@@ -205,4 +205,20 @@ test('ссылки из сборки: берутся из HTML страницы,
   assert.deepEqual(await fetchBuildLinks('http://site.example', fake), {});
   assert.deepEqual(await fetchBuildLinks(undefined, fake), {});
   assert.deepEqual(await fetchBuildLinks('https://site.example', async () => { throw new Error('down'); }), {});
+});
+
+test('Messenger: ссылка получает ?ref=lp_<язык> для ManyChat', () => {
+  assert.equal(messengerHref('https://m.me/1300734666453982', 'mn'), 'https://m.me/1300734666453982?ref=lp_mn');
+  assert.equal(messengerHref('https://m.me/1300734666453982', 'ru'), 'https://m.me/1300734666453982?ref=lp_ru');
+  assert.equal(messengerHref('https://m.me/1300734666453982?ref=old', 'en'), 'https://m.me/1300734666453982?ref=lp_en');
+  assert.equal(messengerHref('не ссылка', 'en'), 'не ссылка');
+});
+
+test('Messenger: ?ref= срезается при сохранении и переносится при подмене из бота', () => {
+  assert.equal(validateLink('messenger', 'https://m.me/999?ref=hack'), 'https://m.me/999');
+  assert.equal(
+    nextHref('messenger', 'https://m.me/1300734666453982?ref=lp_ru', { messenger: 'https://m.me/999' }),
+    'https://m.me/999?ref=lp_ru',
+  );
+  assert.equal(nextHref('messenger', 'https://m.me/1?ref=lp_mn', {}), 'https://m.me/1?ref=lp_mn');
 });
