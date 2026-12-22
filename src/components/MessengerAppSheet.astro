@@ -1,0 +1,100 @@
+---
+/**
+ * iPhone/iPad: окошко выбора по кнопке Facebook (см. src/scripts/messenger-app.ts).
+ * Сайт не может узнать, установлен ли Messenger, а прямая ссылка на приложение без него
+ * даёт системную ошибку Safari «адрес недействителен». Поэтому спрашиваем:
+ *  - «Открыть Messenger» — сразу чат в приложении;
+ *  - «У меня нет Messenger» — обычная m.me (страница Facebook с установкой / открытием чата).
+ * На Android и компьютерах окошко не показывается.
+ */
+import { t, type Locale } from '../i18n/t';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<div class="msheet" data-messenger-sheet hidden>
+  <div class="msheet__backdrop" data-msheet-close></div>
+  <div class="msheet__panel" role="dialog" aria-modal="true" aria-labelledby="msheet-title">
+    <p id="msheet-title" class="msheet__title type-body-bold">{t(locale, 'contact.messenger_sheet_title')}</p>
+    <button type="button" class="msheet__btn msheet__btn--primary type-body-bold" data-msheet-app>
+      {t(locale, 'contact.messenger_sheet_open')}
+    </button>
+    <button type="button" class="msheet__btn type-body-bold" data-msheet-web>
+      {t(locale, 'contact.messenger_sheet_web')}
+    </button>
+    <button type="button" class="msheet__cancel type-body" data-msheet-close>
+      {t(locale, 'contact.messenger_sheet_cancel')}
+    </button>
+  </div>
+</div>
+
+<style>
+  .msheet {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .msheet[hidden] {
+    display: none;
+  }
+
+  .msheet__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, .6);
+  }
+
+  .msheet__panel {
+    position: relative;
+    width: min(100%, 440px);
+    margin: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 20px 16px 12px;
+    display: grid;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel-strong);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .msheet__title {
+    margin: 0 0 4px;
+    color: var(--text);
+    text-align: center;
+  }
+
+  .msheet__btn,
+  .msheet__cancel {
+    min-height: 52px;
+    width: 100%;
+    border-radius: var(--radius-pill);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .msheet__btn {
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--text);
+  }
+
+  .msheet__btn--primary {
+    border-color: transparent;
+    background: #0a7cff;
+    color: #fff;
+  }
+
+  .msheet__cancel {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+  }
+</style>

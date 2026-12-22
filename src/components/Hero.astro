@@ -5,6 +5,7 @@ import heroPortrait from '../assets/media/client-night-panorama-portrait.jpg';
 import { Picture } from 'astro:assets';
 import cloudsGroup from '../assets/media/client-clouds-group.webp';
 import ContactActions from './ContactActions.astro';
+import MessengerAppSheet from './MessengerAppSheet.astro';
 import ResponseTime from './ResponseTime.astro';
 import { t, type Locale } from '../i18n/t';
 
@@ -93,6 +94,7 @@ const [portraitAvif, portraitWebp, wideAvif, wideWebp, wideFallback] = await Pro
           />
         </div>
         <ContactActions locale={locale} variant="hero" />
+        <MessengerAppSheet locale={locale} />
       </div>
 
       <ResponseTime
