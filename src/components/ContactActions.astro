@@ -3,6 +3,7 @@ import { t, type TranslationKey } from '../i18n/t';
 import type { Locale } from '../i18n/routes';
 import { config } from '../config';
 import { buildContactHref, contactLinkKey } from '../lib/start-link';
+import { messengerHref } from '../lib/live-links';
 
 interface Props {
   locale: Locale;
@@ -27,6 +28,9 @@ const {
 } = Astro.props;
 
 const placement = trackPlacement ?? variant;
+
+// ?ref=lp_<язык>: ManyChat по нему отвечает на языке страницы.
+const messengerLink = messengerHref(config.messengerUrl, locale);
 
 const messengerLabel = t(locale, 'contact.messenger_short');
 
@@ -66,7 +70,7 @@ const telegramHref = buildContactHref({
     data-track-channel="messenger"
     data-track-placement={placement}
     data-live-link="messenger"
-    href={config.messengerUrl}
+    href={messengerLink}
     target="_blank"
     rel="noopener noreferrer"
   >
