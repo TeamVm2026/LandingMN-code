@@ -31,6 +31,8 @@ const COMPOSITE_ALLOWED = new Set([
 
   'lead-repeat',
   'lead-repeat__cta',
+  'msheet__btn',
+  'msheet__panel',
   'notfound-cta',
   'thanks-cta',
 ]);
