@@ -58,9 +58,36 @@ export function validateLink(key: LinkKey, raw: string): string | null {
   if (url.username !== '' || url.password !== '') return null;
   if (!ALLOWED_HOSTS[key].includes(url.hostname.toLowerCase())) return null;
   if (url.pathname === '/' || url.pathname === '') return null;
-  // У бота ?start= подставляет сам сайт (атрибуция); в сохранённой ссылке его быть не должно.
-  if (key === 'telegram_bot') url.searchParams.delete('start');
+  // Эти параметры подставляет сам сайт, в сохранённой ссылке их быть не должно:
+  // у бота ?start= (атрибуция), у Messenger ?ref= (язык страницы для ManyChat).
+  const carried = CARRIED_PARAM[key];
+  if (carried !== undefined) url.searchParams.delete(carried);
   return url.toString();
+}
+
+/**
+ * Параметр, который сайт сам ставит в ссылку и переносит при подмене из KV:
+ *  - telegram_bot: ?start=… — атрибуция для бота;
+ *  - messenger: ?ref=lp_<язык> — ManyChat (триггер Messenger Ref URL) по нему
+ *    выбирает приветствие на языке страницы, с которой пришёл человек.
+ */
+const CARRIED_PARAM: Partial<Record<LinkKey, string>> = {
+  telegram_bot: 'start',
+  messenger: 'ref',
+};
+
+/** Значения ref для Messenger по языку страницы. Менять только вместе с триггерами в ManyChat. */
+export const MESSENGER_REF = { mn: 'lp_mn', ru: 'lp_ru', en: 'lp_en' } as const;
+
+/** Ссылка на Messenger с ?ref=lp_<язык>. Если ссылка не разбирается — отдаём как есть. */
+export function messengerHref(base: string, locale: keyof typeof MESSENGER_REF): string {
+  try {
+    const url = new URL(base);
+    url.searchParams.set('ref', MESSENGER_REF[locale]);
+    return url.toString();
+  } catch {
+    return base;
+  }
 }
 
 /** Проверка записи из KV и JSON с /api/links (доверяем, но проверяем). */
@@ -77,22 +104,23 @@ export function sanitizeLinks(raw: unknown): LiveLinks {
 }
 
 /**
- * Новый href для кнопки. У бота Telegram сохраняет ?start=… из текущей ссылки,
- * чтобы не сломать атрибуцию. Если подменять нечего, возвращает текущий href.
+ * Новый href для кнопки. У бота Telegram сохраняет ?start=…, у Messenger — ?ref=…
+ * из текущей ссылки, чтобы не сломать атрибуцию и язык приветствия. Если подменять нечего, возвращает текущий href.
  */
 export function nextHref(key: LinkKey, currentHref: string, links: LiveLinks): string {
   const target = links[key];
   if (target === undefined) return currentHref;
-  if (key !== 'telegram_bot') return target;
-  let start: string | null = null;
+  const carried = CARRIED_PARAM[key];
+  if (carried === undefined) return target;
+  let value: string | null = null;
   try {
-    start = new URL(currentHref).searchParams.get('start');
+    value = new URL(currentHref).searchParams.get(carried);
   } catch {
-    start = null;
+    value = null;
   }
-  if (start === null || start === '') return target;
+  if (value === null || value === '') return target;
   const url = new URL(target);
-  url.searchParams.set('start', start);
+  url.searchParams.set(carried, value);
   return url.toString();
 }
 
