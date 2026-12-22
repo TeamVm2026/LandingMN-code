@@ -3,8 +3,8 @@
  * iPhone/iPad: окошко выбора по кнопке Facebook (см. src/scripts/messenger-app.ts).
  * Сайт не может узнать, установлен ли Messenger, а прямая ссылка на приложение без него
  * даёт системную ошибку Safari «адрес недействителен». Поэтому спрашиваем:
- *  - «Открыть Messenger» — сразу чат в приложении;
- *  - «У меня нет Messenger» — обычная m.me (страница Facebook с установкой / открытием чата).
+ *  - «Открыть чат» — сразу чат в приложении;
+ *  - «У меня нет приложения» — обычная m.me (страница Facebook с установкой / открытием чата).
  * На Android и компьютерах окошко не показывается.
  */
 import { t, type Locale } from '../i18n/t';
@@ -20,7 +20,7 @@ const { locale } = Astro.props;
   <div class="msheet__backdrop" data-msheet-close></div>
   <div class="msheet__panel" role="dialog" aria-modal="true" aria-labelledby="msheet-title">
     <p id="msheet-title" class="msheet__title type-body-bold">{t(locale, 'contact.messenger_sheet_title')}</p>
-    <button type="button" class="msheet__btn msheet__btn--blue type-body-bold" data-msheet-app>
+    <button type="button" class="msheet__btn msheet__btn--main type-body-bold" data-msheet-app>
       {t(locale, 'contact.messenger_sheet_open')}
     </button>
     <button type="button" class="msheet__btn type-body-bold" data-msheet-web>
@@ -34,8 +34,7 @@ const { locale } = Astro.props;
 
 <style>
   /*
-   * Кнопки — те же, что на первом экране (ContactActions): синяя стеклянная, как Telegram,
-   * и светлая стеклянная, как Facebook. Панель — как у формы заявки (LeadFormMarkup).
+   * Кнопки — стеклянные «пилюли», как на первом экране (ContactActions), в тёмных тонах.
    * Свои имена классов, чтобы окошко не считалось ещё одной парой кнопок связи.
    */
   .msheet {
@@ -146,9 +145,12 @@ const { locale } = Astro.props;
     color: var(--btn-secondary-text);
   }
 
-  .msheet__btn--blue {
-    background-color: var(--btn-telegram-bg);
-    color: var(--btn-telegram-text);
+  .msheet__btn {
+    background-color: var(--glass-inset);
+  }
+
+  .msheet__btn--main {
+    background-color: var(--btn-secondary-bg-active);
   }
 
   .msheet__cancel {
@@ -168,10 +170,6 @@ const { locale } = Astro.props;
     background-color: var(--btn-secondary-bg-active);
   }
 
-  .msheet__btn--blue:active {
-    background-color: var(--btn-telegram-bg-active);
-  }
-
   @media (prefers-reduced-transparency: reduce) {
     .msheet__panel {
       background: var(--panel-strong);
@@ -185,12 +183,6 @@ const { locale } = Astro.props;
       background-image: none;
       box-shadow: none;
       border: var(--btn-secondary-border);
-    }
-
-    .msheet__btn--blue,
-    .msheet__btn--blue:active {
-      background-color: var(--btn-telegram-bg-opaque);
-      border: none;
     }
 
     .msheet__btn::before,
