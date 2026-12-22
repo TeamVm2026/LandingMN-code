@@ -21,8 +21,10 @@ import {
 import { regionOnce } from './analytics/region';
 
 import { applyLiveLinks } from './live-links.ts';
+import { installMessengerAppLinks } from './messenger-app.ts';
 
 applyLiveLinks();
+installMessengerAppLinks();
 
 mountRepeatPanel();
 
