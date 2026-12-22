@@ -109,8 +109,12 @@
 - ManyChat (аккаунт «Partner MLB») ловит метки триггерами Messenger Ref URL, но Facebook часто
   теряет `ref` по дороге (проверено 22.12.2026: контакт приходит как «Direct»). Поэтому основной
   путь в ManyChat — выбор языка кнопками после «Начать»; метки — бонус, где дойдут.
-- iPhone/iPad: `m.me` из браузера часто открывает страницу messenger.com «скачайте Messenger»
-  вместо приложения. На iOS кнопка сначала открывает приложение напрямую
-  (`fb-messenger://user-thread/<ID страницы>`), а если оно не открылось за 3 секунды — обычную
-  `m.me` (`src/lib/messenger-app-link.ts`, `src/scripts/messenger-app.ts`). Работает только для
-  ссылок вида `https://m.me/<числовой ID>`. Android и компьютеры — без изменений.
+- iPhone/iPad: `m.me` из браузера часто открывает страницу «скачайте Messenger» вместо
+  приложения, а прямая ссылка на приложение (`fb-messenger://user-thread/<ID страницы>`) без
+  установленного Messenger даёт ошибку Safari «адрес недействителен», и сайт не может заранее
+  узнать, есть ли приложение. Поэтому на iOS по кнопке выезжает окошко
+  (`src/components/MessengerAppSheet.astro`): «Открыть Messenger» — сразу чат в приложении
+  (если не открылось за 3 секунды — обычная `m.me`), «У меня нет Messenger» — обычная `m.me`
+  (страница Facebook с установкой). Логика — `src/lib/messenger-app-link.ts`,
+  `src/scripts/messenger-app.ts`; тексты — `contact.messenger_sheet_*` в `src/i18n/*.json`.
+  Работает только для ссылок вида `https://m.me/<числовой ID>`. Android и компьютеры — без изменений.
