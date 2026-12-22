@@ -1,4 +1,5 @@
 import { isIOSDevice, messengerAppLink, MESSENGER_APP_FALLBACK_MS } from '../lib/messenger-app-link.ts';
+import { track } from './analytics/bus';
 
 /**
  * iOS: кнопка Facebook (см. lib/messenger-app-link.ts и components/MessengerAppSheet.astro).
@@ -7,7 +8,8 @@ import { isIOSDevice, messengerAppLink, MESSENGER_APP_FALLBACK_MS } from '../lib
  * даёт системную ошибку Safari «адрес недействителен». Поэтому на iOS по нажатию показываем
  * окошко: «Открыть Messenger» (сразу чат в приложении) или «У меня нет Messenger» (обычная m.me).
  * href берём в момент клика — так учитывается подмена ссылки через бота (live-links).
- * Аналитика (messenger_click) пишется своим обработчиком, как раньше.
+ * Аналитика: messenger_click (нажатие на кнопку Facebook) пишется своим обработчиком, как раньше;
+ * выбор в окошке — messenger_sheet_app / messenger_sheet_web / messenger_sheet_close.
  */
 
 function openApp(appLink: string, fallback: string): void {
@@ -52,7 +54,10 @@ export function installMessengerAppLinks(): void {
 
   let pending: { appLink: string; fallback: string; opener: HTMLElement } | null = null;
 
+  const placement = (): string | undefined => pending?.opener.dataset.trackPlacement;
+
   const close = (): void => {
+    if (pending !== null) track('messenger_sheet_close', { placement: placement() });
     sheet.hidden = true;
     const opener = pending?.opener;
     pending = null;
@@ -62,6 +67,7 @@ export function installMessengerAppLinks(): void {
   appBtn.addEventListener('click', () => {
     if (pending === null) return;
     const { appLink, fallback } = pending;
+    track('messenger_sheet_app', { placement: placement() });
     sheet.hidden = true;
     pending = null;
     openApp(appLink, fallback);
@@ -70,6 +76,7 @@ export function installMessengerAppLinks(): void {
   webBtn.addEventListener('click', () => {
     if (pending === null) return;
     const { fallback } = pending;
+    track('messenger_sheet_web', { placement: placement() });
     sheet.hidden = true;
     pending = null;
     window.location.href = fallback;
