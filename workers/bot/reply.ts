@@ -28,6 +28,9 @@ export interface ReplyInput {
   languageCode: string;
 
   repeat: boolean;
+
+  /** Пауза для повторного свободного сообщения: вместо приветствия пишем, когда писать снова. */
+  waitMinutes?: number;
 }
 
 export interface Reply {
@@ -72,6 +75,15 @@ export function buildReply(input: ReplyInput): Reply {
   const label = input.payload ? DIRECTION_LABELS[input.payload.direction] : '';
   const directionLine =
     label === '' ? '' : line('reply.direction_line').replace(DIRECTION_PLACEHOLDER, label);
+
+  if (input.waitMinutes !== undefined) {
+    return {
+      text: line('reply.wait').replace('{minutes}', String(input.waitMinutes)),
+      replyMarkup: {
+        inline_keyboard: [[{ text: line('reply.manager_button'), url: managerUrl }]],
+      },
+    };
+  }
 
   const parts = [
     input.repeat ? line('reply.repeat_note') : line('reply.greeting'),

@@ -3,7 +3,7 @@ import { parseUpdate } from './update.ts';
 import type { ParsedUpdate } from './update.ts';
 import { buildReply } from './reply.ts';
 import { buildBotLeadNotice, buildRepeatNotice } from './notice.ts';
-import { hitCooldown, markUpdate, seenUpdate } from './cooldown.ts';
+import { BOT_OTHER_COOLDOWN_SECONDS, hitCooldown, markUpdate, seenUpdate } from './cooldown.ts';
 import type { BotKv, CooldownBucket, CooldownVerdict } from './cooldown.ts';
 import { writeBotLead } from './journal.ts';
 import type { BotJournalEntry, BotJournalKv } from './journal.ts';
@@ -212,15 +212,22 @@ export async function handleWebhook(
 
     if (parsed.kind === 'other') {
       const verdict = await hitCooldown(kv, bucket, parsed.user.id, now);
-      if (verdict.kind !== 'new') return plain(200);
+      if (verdict.kind === 'silent') return plain(200);
+      // Второе сообщение в окне: один раз говорим, через сколько писать снова. Дальше тишина.
+      const waitMinutes =
+        verdict.kind === 'repeat'
+          ? Math.max(1, Math.ceil((verdict.firstAt + BOT_OTHER_COOLDOWN_SECONDS * 1000 - now) / 60_000))
+          : undefined;
 
-      await markUpdate(kv, parsed.updateId);
+      // Повтор апдейта на ответе о паузе и так попадёт в тишину — лишнюю запись KV не тратим.
+      if (verdict.kind === 'new') await markUpdate(kv, parsed.updateId);
       const answered = await replyToVisitor({
         token,
         chatId: visitorChat,
         managerUrl,
         payload: null,
         languageCode: parsed.user.languageCode,
+        waitMinutes,
         fetchImpl,
         apiBase: allowedApiBase(env.TG_API_BASE),
       });
@@ -375,6 +382,7 @@ async function replyToVisitor(options: {
   managerUrl: string;
   payload: Parameters<typeof buildReply>[0]['payload'];
   languageCode: string;
+  waitMinutes?: number;
   fetchImpl: FetchLike;
   apiBase?: string;
 }): Promise<ReplyOutcome> {
@@ -384,6 +392,7 @@ async function replyToVisitor(options: {
     languageCode: options.languageCode,
 
     repeat: false,
+    waitMinutes: options.waitMinutes,
   });
   const result = await sendMessage({
     token: options.token,

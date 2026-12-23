@@ -32,7 +32,7 @@ interface BucketRules {
 
 const BUCKETS = {
   start: { windowSeconds: BOT_COOLDOWN_SECONDS, repeatAt: 2 },
-  other: { windowSeconds: BOT_OTHER_COOLDOWN_SECONDS, repeatAt: null },
+  other: { windowSeconds: BOT_OTHER_COOLDOWN_SECONDS, repeatAt: 2 },
 } as const satisfies Record<CooldownBucket, BucketRules>;
 
 export interface BotKv {
