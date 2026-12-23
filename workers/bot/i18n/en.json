@@ -4,6 +4,7 @@
   "reply.manager_button": "Message the manager",
   "reply.direction_line": "Direction: {direction}",
   "reply.repeat_note": "You are already with us - the manager is below.",
+  "reply.wait": "Too many messages in a row. You can write to the bot again in {minutes} min.\n\nThe manager is waiting for you - tap the button below.",
   "profile.short_description": "MELBET Mongolia partner programme. You get the manager contact right away.",
   "profile.description": "Official bot of the MELBET partner programme in Mongolia. Three directions: Affiliate, Bank Transfer, Team Cash. Press START and the manager contact arrives immediately.",
   "profile.command_start": "Start - get the manager contact"

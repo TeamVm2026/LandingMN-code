@@ -4,6 +4,7 @@
   "reply.manager_button": "Написать менеджеру",
   "reply.direction_line": "Направление: {direction}",
   "reply.repeat_note": "Вы уже с нами — менеджер ниже.",
+  "reply.wait": "Слишком много сообщений подряд. Написать боту снова можно через {minutes} мин.\n\nМенеджер уже ждёт вас — нажмите кнопку ниже.",
   "profile.short_description": "MELBET Монголия — партнёрская программа. Сразу даём контакт менеджера.",
   "profile.description": "Официальный бот партнёрской программы MELBET в Монголии. Три направления: Affiliate, Bank Transfer, Team Cash. Нажмите START — контакт менеджера придёт сразу же.",
   "profile.command_start": "Начать — получить контакт менеджера"
