@@ -430,17 +430,16 @@ test('КОНВЕЙЕР: не-/start отвечает посетителю и н�
   );
 });
 
-test('КОНВЕЙЕР: второй не-/start внутри окна не шлёт НИ ОДНОГО сообщения', async () => {
+test('КОНВЕЙЕР: второе не-/start получает ответ о паузе, третье — тишину', async () => {
   const store = new Map<string, unknown>();
   await run({ request: makeRequest({ update: textUpdate(7, 'привет') }), store });
   const second = await run({ request: makeRequest({ update: textUpdate(8, 'ещё раз') }), store });
   assert.equal(second.response.status, 200);
-  assert.equal(
-    second.calls.length,
-    0,
-    'ОКНО-OTHER-НЕ-РАБОТАЕТ: второе свободное сообщение внутри окна вызвало исходящий запрос — ' +
-      'без потолка любой, кто знает имя бота, заставляет воркер слать сообщения бесконечно',
-  );
+  assert.equal(second.calls.length, 1, 'на второе сообщение должен уйти ровно один ответ');
+  assert.equal(toChat(second.calls, CHAT).length, 0, 'менеджеров про паузу не уведомляем');
+  assert.match(String(toVisitor(second.calls)[0]?.body.text ?? ''), /10/, 'в ответе нет минут до конца паузы');
+  const third = await run({ request: makeRequest({ update: textUpdate(9, 'и ещё') }), store });
+  assert.equal(third.calls.length, 0, 'третье сообщение внутри окна не должно вызывать запросов');
 });
 
 test('ДЕДУП: тот же update_id второй раз не проходит конвейер и оставляет след', async () => {

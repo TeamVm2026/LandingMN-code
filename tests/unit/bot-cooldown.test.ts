@@ -130,21 +130,17 @@ test('ОКНО: фиксированное, а не скользящее — о�
   assert.equal(afterWindow.firstAt, T0 + window, 'окно не началось заново — оно скользящее');
 });
 
-test('ОКНО: у ведра other вердикта repeat нет вовсе', async () => {
+test('ОКНО: в ведре other второе сообщение — repeat (ответ о паузе), дальше тишина', async () => {
   const { kv, puts } = fakeKv();
   const first = await hitCooldown(kv, 'other', USER, T0);
   const second = await hitCooldown(kv, 'other', USER, T0 + SEC);
   const third = await hitCooldown(kv, 'other', USER, T0 + 2 * SEC);
 
   assert.equal(first.kind, 'new', 'первое свободное сообщение не признано новым');
-  assert.equal(
-    second.kind,
-    'silent',
-    'ПОВТОР-НЕ-ОПОЗНАН: второе свободное сообщение получило вердикт ' +
-      `«${second.kind}» — повторять менеджерам про «привет» нечего`,
-  );
-  assert.equal(third.kind, 'silent', 'ПОВТОР-НЕ-ОПОЗНАН: третье свободное сообщение не молчит');
-  assert.equal(puts.length, 1, 'ведро other пишет в KV больше одного раза за окно');
+  assert.equal(second.kind, 'repeat', 'на второе сообщение человек не узнает о паузе');
+  assert.equal(second.firstAt, T0, 'потеряно начало окна — минуты посчитаются неверно');
+  assert.equal(third.kind, 'silent', 'третье свободное сообщение не молчит');
+  assert.equal(puts.length, 2, 'ведро other пишет в KV больше двух раз за окно');
 });
 
 test('ОКНО: вёдра start и other не мешают друг другу', async () => {
