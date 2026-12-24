@@ -46,6 +46,18 @@ function optionalLine(label: string, value: string): string {
   return value ? `<b>${label}:</b> ${escapeHtml(value)}\n` : '';
 }
 
+/** Откуда человек пришёл в бота: кнопка лендинга, переходник /go или открыл бота сам. */
+function originLine(payload: StartPayload | null): string {
+  let origin = 'открыл бота напрямую (не с лендинга)';
+  if (payload) {
+    origin =
+      payload.click === 'go' || payload.source === 'go'
+        ? 'ссылка partner-melbet.com/go (не с лендинга)'
+        : 'лендинг partner-melbet.com';
+  }
+  return `<b>Откуда:</b> ${origin}\n`;
+}
+
 function contactLine(id: number): string {
   if (!Number.isSafeInteger(id) || id <= 0) return '';
   return `<b>Написать:</b> <a href="tg://user?id=${id}">id ${id}</a>\n`;
@@ -89,6 +101,7 @@ function assemble(
   directionLabel: string,
   languageLine: string,
   unparsedTag: boolean,
+  origin: string,
   at: string,
 ): string {
   const who =
@@ -100,9 +113,11 @@ function assemble(
 
   const attribution = unparsedTag
     ? `<b>Метка не разобрана:</b> ${escapeHtml(values.raw)}\n` + `<b>Источник:</b> ${UNKNOWN}\n`
-    : `<b>Источник:</b> ${escapeHtml(values.source) || DIRECT}\n` +
+    : origin +
+      // source=go и click=go — служебные отметки переходника, строкой «Откуда» они уже названы.
+      (values.source === 'go' ? '' : `<b>Источник:</b> ${escapeHtml(values.source) || DIRECT}\n`) +
       optionalLine('Кампания', values.campaign) +
-      optionalLine('Клик', values.click);
+      optionalLine('Клик', values.click === 'go' ? '' : values.click);
 
   return `${head}\n\n${who}\n${attribution}<b>Время:</b> ${escapeHtml(at)}\n`;
 }
@@ -130,7 +145,7 @@ export function buildBotLeadNotice(input: BotLeadNoticeInput): string {
     username: preCap(user.username),
   };
 
-  let text = assemble(values, user, head, directionLabel, languageLine, unparsedTag, at);
+  let text = assemble(values, user, head, directionLabel, languageLine, unparsedTag, originLine(payload), at);
 
   for (const field of SHED_ORDER) {
     const over = renderedLength(text) - TELEGRAM_TEXT_MAX;
@@ -141,7 +156,7 @@ export function buildBotLeadNotice(input: BotLeadNoticeInput): string {
 
     const keep = current.length - over - ELLIPSIS.length;
     values = { ...values, [field]: keep > 0 ? current.slice(0, keep) + ELLIPSIS : '' };
-    text = assemble(values, user, head, directionLabel, languageLine, unparsedTag, at);
+    text = assemble(values, user, head, directionLabel, languageLine, unparsedTag, originLine(payload), at);
   }
 
   return text;
