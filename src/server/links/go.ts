@@ -55,7 +55,9 @@ function pickDirection(param: string | null): Direction {
 /** Значение ?start= для основного бота по параметрам ссылки /go. */
 export function goStartPayload(params: URLSearchParams, acceptLanguage: string | null): string {
   const ready = params.get('start') ?? '';
-  if (decodeStart(ready) !== null) return ready;
+  // click = 'go' — отметка «пришёл по ссылке /go»: по ней бот отличает переходник от кнопок лендинга.
+  const decoded = decodeStart(ready);
+  if (decoded !== null) return encodeStart({ ...decoded, click: decoded.click || GO_DEFAULT_SOURCE });
 
   // utm_* — те же метки, что читает лендинг (src/lib/attribution.ts): рекламщики ставят их по привычке.
   const rawSource = params.get('src') ?? params.get('source') ?? params.get('utm_source') ?? ready;
@@ -67,7 +69,7 @@ export function goStartPayload(params: URLSearchParams, acceptLanguage: string |
     direction: pickDirection(params.get('dir')),
     locale: pickLocale(params.get('lang'), acceptLanguage),
     campaign,
-    click: '',
+    click: GO_DEFAULT_SOURCE,
   });
 }
 
